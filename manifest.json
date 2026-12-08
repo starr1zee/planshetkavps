@@ -1,0 +1,11 @@
+{
+  "name": "ФИС ВПС-М | МВД ВР",
+  "short_name": "ФИС ВПС-М",
+  "start_url": "/vps-base/",
+  "display": "standalone",
+  "background_color": "#0c111d",
+  "theme_color": "#1e3a8a",
+  "icons": [
+    { "src": "icon.png", "sizes": "512x512", "type": "image/png" }
+  ]
+}
