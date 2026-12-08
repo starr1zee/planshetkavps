@@ -1,0 +1,788 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>ФИС ВПС-М | Планшет МВД ВР</title>
+<style>
+  * { box-sizing: border-box; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
+  body {
+    margin: 0; background: #0c111d; color: #e2e8f0; min-height: 100vh;
+    position: relative; overflow-x: hidden; padding-bottom: 85px;
+  }
+  body::before {
+    content: "МВД ВЕЛОРЕСПУБЛИКИ • ФИС ВПС-М • ГВПК ВЕЛОГРАДА • ВПС • ";
+    position: fixed; top: -50%; left: -50%; width: 200%; height: 200%;
+    font-size: 16px; font-weight: 800; color: rgba(59, 130, 246, 0.045);
+    transform: rotate(-28deg); pointer-events: none; z-index: 0;
+    line-height: 75px; word-spacing: 25px; user-select: none;
+  }
+  .container { max-width: 480px; margin: 0 auto; padding: 16px; position: relative; z-index: 1; }
+  .header {
+    background: linear-gradient(135deg, #1e3a8a, #0f172a);
+    border: 1px solid #2563eb; border-radius: 14px; padding: 14px 16px;
+    display: flex; justify-content: space-between; align-items: center; margin-bottom: 16px;
+    box-shadow: 0 4px 20px rgba(37, 99, 235, 0.25);
+  }
+  .header-title { font-weight: 800; font-size: 17px; letter-spacing: 0.5px; color: #fff; }
+  .header-sub { font-size: 11px; color: #93c5fd; margin-top: 2px; }
+  .badge-dsp {
+    background: rgba(239, 68, 68, 0.2); border: 1px solid #ef4444; color: #fca5a5;
+    font-size: 10px; font-weight: 700; padding: 3px 8px; border-radius: 6px;
+  }
+  .card {
+    background: rgba(15, 23, 42, 0.92); border: 1px solid #1e293b;
+    border-radius: 14px; padding: 16px; margin-bottom: 14px; position: relative; overflow: hidden;
+  }
+  .sts-card {
+    background: linear-gradient(135deg, #1e293b, #0f172a);
+    border: 1.5px solid #3b82f6;
+  }
+  .sts-card::after {
+    content: "ПТС / СТС ВР • ПОДЛИННИК • ГВПК ВЕЛОГРАДА • ВПС";
+    position: absolute; bottom: 14px; right: -15px;
+    font-size: 17px; font-weight: 900; color: rgba(255, 255, 255, 0.045);
+    transform: rotate(-15deg); pointer-events: none;
+  }
+  .sts-header {
+    display: flex; justify-content: space-between; border-bottom: 1px dashed #334155;
+    padding-bottom: 8px; margin-bottom: 10px; font-size: 11px; color: #60a5fa; font-weight: 700;
+  }
+  .sts-section-title {
+    font-size: 10px; text-transform: uppercase; letter-spacing: 0.8px; color: #38bdf8;
+    margin: 10px 0 6px; border-top: 1px solid rgba(51, 65, 85, 0.6); padding-top: 8px; font-weight: 700;
+  }
+  .sts-row { display: flex; justify-content: space-between; margin-bottom: 5px; font-size: 13px; gap: 10px; }
+  .sts-label { color: #94a3b8; font-size: 12px; flex-shrink: 0; }
+  .sts-val { font-weight: 600; color: #f8fafc; text-align: right; }
+  .status-pill {
+    display: inline-block; padding: 4px 10px; border-radius: 8px; font-size: 11px; font-weight: 700; margin-top: 6px;
+  }
+  .st-ok { background: rgba(16, 185, 129, 0.18); color: #34d399; border: 1px solid #059669; }
+  .st-wanted { background: rgba(239, 68, 68, 0.25); color: #f87171; border: 1px solid #dc2626; animation: pulse 1.5s infinite; }
+  .st-arrest { background: rgba(245, 158, 11, 0.2); color: #fbbf24; border: 1px solid #d97706; }
+  @keyframes pulse { 0%, 100% { opacity: 1; } 50% { opacity: 0.65; } }
+
+  .warn-banner {
+    background: rgba(239, 68, 68, 0.15); border: 1px solid #ef4444; color: #fca5a5;
+    padding: 10px 12px; border-radius: 10px; font-size: 12px; margin-bottom: 12px;
+  }
+
+  input, select, textarea {
+    width: 100%; padding: 12px; border-radius: 10px; border: 1px solid #334155;
+    background: #090d16; color: #fff; font-size: 14px; margin-bottom: 10px; outline: none;
+  }
+  input:focus, select:focus { border-color: #3b82f6; }
+  button {
+    width: 100%; padding: 12px; border: none; border-radius: 10px; font-size: 13px;
+    font-weight: 700; cursor: pointer; transition: 0.15s; margin-bottom: 8px;
+  }
+  .btn-blue { background: #2563eb; color: #fff; }
+  .btn-red { background: #dc2626; color: #fff; }
+  .btn-green { background: #059669; color: #fff; }
+  .btn-amber { background: #d97706; color: #fff; }
+  .btn-gray { background: #1e293b; color: #cbd5e1; border: 1px solid #334155; }
+  .row { display: flex; gap: 8px; }
+  .hidden { display: none !important; }
+
+  .nav-bar {
+    position: fixed; bottom: 0; left: 0; right: 0; background: #090d16;
+    border-top: 1px solid #1e293b; display: flex; justify-content: space-around; padding: 8px 4px; z-index: 10;
+  }
+  .nav-btn {
+    background: none; color: #64748b; font-size: 12px; padding: 6px; margin: 0; width: auto; flex: 1;
+  }
+  .nav-btn.active { color: #3b82f6; font-weight: 800; }
+  .log-item { border-bottom: 1px solid #1e293b; padding: 8px 0; font-size: 13px; }
+  .log-time { font-size: 11px; color: #64748b; }
+  .roster-item {
+    display: flex; justify-content: space-between; align-items: center;
+    padding: 8px 0; border-bottom: 1px solid #1e293b; font-size: 13px;
+  }
+</style>
+</head>
+<body>
+
+<div class="container">
+  <div class="header">
+    <div>
+      <div class="header-title">🚓 ФИС ВПС-М</div>
+      <div class="header-sub" id="officerLabel">МВД ВелоРеспублики • Велосипедно-постовая служба</div>
+    </div>
+    <div class="badge-dsp">ВПС • ВР</div>
+  </div>
+
+  <!-- ЭКРАН ВХОДА -->
+  <div id="loginScreen" class="card">
+    <h3 style="margin-top:0;">🔐 Авторизация инспектора</h3>
+    <div style="font-size:12px; color:#94a3b8; margin-bottom:12px;">
+      Вход по служебному жетону и личному ПИН-коду из ВелоБанка ВР
+    </div>
+    <select id="userSelect">
+      <option value="Влад">Влад</option>
+      <option value="Вячеслав">Вячеслав</option>
+      <option value="Дмитрий">Дмитрий</option>
+      <option value="Владимир">Владимир</option>
+      <option value="Алеся">Алеся</option>
+      <option value="Савелий">Савелий</option>
+      <option value="Паша">Паша</option>
+      <option value="Никита">Никита</option>
+      <option value="Кирилл">Кирилл</option>
+    </select>
+    <input type="password" id="pinInput" placeholder="Введите ПИН-код" inputmode="numeric">
+    <button class="btn-blue" onclick="loginVPS()">Войти в систему ВПС</button>
+  </div>
+
+  <!-- ОСНОВНОЙ ИНТЕРФЕЙС ПЛАНШЕТА -->
+  <div id="appScreen" class="hidden">
+
+    <div id="myWarningsBanner" class="warn-banner hidden"></div>
+
+    <!-- ВКЛАДКА 1: ПРОВЕРКА ПТС / СТС -->
+    <div id="tabSearch">
+      <div class="card">
+        <h3 style="margin-top:0;">🔍 Проверка по базе ПТС / СТС</h3>
+        <input type="text" id="searchQuery" placeholder="Серия/номер (ВЛ-52 000024), модель или ФИО" oninput="searchSTS()">
+        <div style="font-size:11px; color:#64748b;">Поиск по номеру бумажного техпаспорта, модели или владельцу</div>
+      </div>
+
+      <div id="searchResults"></div>
+    </div>
+
+    <!-- ВКЛАДКА 2: ВЫПИСАТЬ ШТРАФ -->
+    <div id="tabFine" class="hidden">
+      <div class="card">
+        <h3 style="margin-top:0;">✍️ Постановление о штрафе ВПС</h3>
+        <label style="font-size:12px; color:#94a3b8;">Нарушитель:</label>
+        <select id="fineTarget"></select>
+
+        <label style="font-size:12px; color:#94a3b8;">Статья КоАП ВР (типовые):</label>
+        <select id="finePreset" onchange="applyFinePreset()">
+          <option value="">-- Выбрать статью или ввести вручную --</option>
+          <option value="1000|Езда без светоотражателей / фонаря">1 000 ВР — Нет света / катафотов</option>
+          <option value="2500|Управление без техпаспорта (ПТС/СТС) при себе">2 500 ВР — Забыл карточку ПТС/СТС</option>
+          <option value="5000|Опасный маневр / езда без рук">5 000 ВР — Опасное вождение / без рук</option>
+          <option value="8000|Выезд на встречную полосу">8 000 ВР — Встречная полоса</option>
+          <option value="15000|Неостановка по требованию инспектора ВПС">15 000 ВР — Неостановка / погоня</option>
+        </select>
+
+        <input type="number" id="fineAmount" placeholder="Сумма штрафа (ВР)" inputmode="numeric">
+        <input type="text" id="fineReason" placeholder="Причина / статья протокола">
+        <button class="btn-red" onclick="issueVpsFine()">Выписать штраф в базу</button>
+        <div style="font-size:11px; color:#94a3b8;">Штраф автоматически отобразится у нарушителя в ВелоБанке ВР.</div>
+      </div>
+    </div>
+
+    <!-- ВКЛАДКА 3: МРЭО / КАДРЫ / ПОСТ -->
+    <div id="tabMreo" class="hidden">
+      <!-- РЕЕСТР ЛИЧНОГО СОСТАВА -->
+      <div class="card">
+        <h3 style="margin-top:0;">👮 Личный состав ВПС</h3>
+        <div id="vpsRosterList"></div>
+      </div>
+
+      <!-- КАДРОВОЕ УПРАВЛЕНИЕ (ДОСТУПНО ОТ МАЙОРА ВПС И ВЫШЕ + АДМИНУ) -->
+      <div id="chiefBlock" class="card hidden" style="border-color:#eab308;">
+        <h3 style="margin-top:0; color:#facc15;">👑 Кадры, звания и дисциплина (от Майора)</h3>
+        <label style="font-size:12px; color:#94a3b8;">Выберите сотрудника / гражданина:</label>
+        <select id="badgeTarget"></select>
+
+        <div class="row">
+          <button class="btn-blue" onclick="toggleBadge(true)">🚓 Принять в ВПС</button>
+          <button class="btn-red" onclick="dismissOfficer()">🚫 Уволить из ВПС</button>
+        </div>
+
+        <hr style="border:0; border-top:1px solid #334155; margin:10px 0;">
+        <label style="font-size:12px; color:#94a3b8;">Присвоить специальное звание (с учетом субординации):</label>
+        <select id="rankSelect">
+          <option value="Рядовой ВПС">Рядовой ВПС</option>
+          <option value="Младший сержант ВПС">Младший сержант ВПС</option>
+          <option value="Сержант ВПС">Сержант ВПС</option>
+          <option value="Старший сержант ВПС">Старший сержант ВПС</option>
+          <option value="Лейтенант ВПС">Лейтенант ВПС</option>
+          <option value="Старший лейтенант ВПС">Старший лейтенант ВПС</option>
+          <option value="Капитан ВПС">Капитан ВПС</option>
+          <option value="Майор ВПС">Майор ВПС</option>
+          <option value="Подполковник ВПС">Подполковник ВПС</option>
+          <option value="Полковник ВПС">Полковник ВПС</option>
+          <option value="Генерал-майор ВПС">Генерал-майор ВПС</option>
+        </select>
+        <button class="btn-amber" onclick="setOfficerRank()">🎖 Присвоить / Повысить звание</button>
+
+        <hr style="border:0; border-top:1px solid #334155; margin:10px 0;">
+        <label style="font-size:12px; color:#94a3b8;">Дисциплинарная практика (3/3 выговоров = авто-увольнение):</label>
+        <input type="text" id="reprimandReason" placeholder="Причина выговора (напр. Нарушение устава / субординации)">
+        <div class="row">
+          <button class="btn-red" onclick="issueReprimand()">⚠️ Выдать выговор</button>
+          <button class="btn-green" onclick="removeReprimand()">✅ Снять выговор</button>
+        </div>
+      </div>
+
+      <!-- РЕГИСТРАЦИЯ ПТС / СТС -->
+      <div class="card">
+        <h3 style="margin-top:0;">🪪 Регистрация ПТС / СТС (МРЭО)</h3>
+        <input type="text" id="newStsNum" placeholder="Серия и № (напр. ВЛ-52 № 000025)">
+        <input type="text" id="newStsOwnerFull" placeholder="ФИО владельца полностью (или ник)">
+        <select id="newStsOwnerNick"></select>
+        <input type="text" id="newStsModel" placeholder="Марка, модель (напр. Forward Valencia 24 1.0)">
+        <input type="text" id="newStsType" placeholder="Тип ТС (по умолчанию: Велосипед)" value="Велосипед">
+        <input type="text" id="newStsColor" placeholder="Цвет ТС (напр. Темно-серый)">
+        <input type="text" id="newStsBrakes" placeholder="Тип тормозной системы (напр. Ножной барабанный)">
+        <input type="text" id="newStsWheel" placeholder="Диаметр колесной базы (напр. 24 дюйма)">
+        <input type="text" id="newStsSpeeds" placeholder="Количество скоростей (напр. 1 скорость)">
+        <input type="text" id="newStsTech" placeholder="Техконтроль (напр. Исправен / допущен к эксплуатации)" value="Исправен / допущен к эксплуатации">
+        <button class="btn-green" onclick="registerSTS()">➕ Поставить на учет в базу ВПС</button>
+      </div>
+
+      <div class="card">
+        <h3 style="margin-top:0;">📋 Журнал приказов и сводка постов</h3>
+        <div id="vpsLogs"></div>
+      </div>
+    </div>
+
+  </div>
+</div>
+
+<!-- НИЖНЕЕ МЕНЮ -->
+<div id="navBar" class="nav-bar hidden">
+  <button class="nav-btn active" id="navSearch" onclick="switchTab('Search')">🔍 База ПТС</button>
+  <button class="nav-btn" id="navFine" onclick="switchTab('Fine')">✍️ Штраф</button>
+  <button class="nav-btn" id="navMreo" onclick="switchTab('Mreo')">🪪 МРЭО / Кадры</button>
+  <button class="nav-btn" onclick="logout()">🚪 Выход</button>
+</div>
+
+<script>
+  const DB_HOST = 'https:' + '//' + 'velobank-704fc-default-rtdb.' + 'firebaseio.com';
+  const RANKS = [
+    "Рядовой ВПС", "Младший сержант ВПС", "Сержант ВПС", "Старший сержант ВПС",
+    "Лейтенант ВПС", "Старший лейтенант ВПС", "Капитан ВПС",
+    "Майор ВПС", "Подполковник ВПС", "Полковник ВПС", "Генерал-майор ВПС"
+  ];
+
+  // Предзагруженная карточка ПТС Зудина Вячеслава Руслановича
+  const DEFAULT_VEHICLES = {
+    "VL52_000024": {
+      stsNum: "Серия ВЛ-52 № 000024",
+      owner: "Зудин Вячеслав Русланович",
+      ownerNick: "Вячеслав",
+      model: "Forward Valencia 24 1.0",
+      tsType: "Велосипед",
+      color: "Темно-серый",
+      issuer: "ГВПК Велограда",
+      brakes: "Ножной барабанный",
+      wheelSize: "24 дюйма",
+      speeds: "1 скорость",
+      techControl: "Исправен / допущен к эксплуатации",
+      status: "ok",
+      regBy: "МРЭО МВД ВР"
+    }
+  };
+
+  let currentUser = null;
+  let bankData = {};
+  let vpsData = { vehicles: {}, logs: [] };
+
+  async function hashPin(pin) {
+    const data = new TextEncoder().encode(String(pin));
+    const buf = await crypto.subtle.digest('SHA-256', data);
+    return Array.from(new Uint8Array(buf)).map(b => b.toString(16).padStart(2, '0')).join('');
+  }
+
+  async function syncData() {
+    try {
+      const [resBank, resVps] = await Promise.all([
+        fetch(DB_HOST + '/.json'),
+        fetch(DB_HOST + '/vps_db.json')
+      ]);
+      bankData = await resBank.json() || {};
+      const fetchedVps = await resVps.json();
+      if (!fetchedVps || !fetchedVps.vehicles) {
+        vpsData = {
+          vehicles: JSON.parse(JSON.stringify(DEFAULT_VEHICLES)),
+          logs: (fetchedVps && fetchedVps.logs) ? fetchedVps.logs : [{
+            time: "Система",
+            text: "База ФИС ВПС-М инициализирована. Внесен ПТС Серия ВЛ-52 № 000024."
+          }]
+        };
+        await saveVpsDB();
+      } else {
+        vpsData = {
+          vehicles: fetchedVps.vehicles || {},
+          logs: fetchedVps.logs || []
+        };
+      }
+
+      if (currentUser) {
+        const me = bankData.players ? bankData.players[currentUser] : null;
+        if (!me || (!me.isAdmin && !me.isVPS)) {
+          alert('⛔ Вы были уволены из рядов ВПС или ваш жетон аннулирован!');
+          logout();
+          return;
+        }
+        updateHeaderAndAccess(me);
+        renderAll();
+      }
+    } catch (e) { console.error(e); }
+  }
+
+  function updateHeaderAndAccess(me) {
+    const myRank = me.rank || (me.isAdmin ? 'Администратор ВПС' : 'Рядовой ВПС');
+    const warns = me.reprimands || 0;
+    document.getElementById('officerLabel').innerText = `${myRank}: ${currentUser} • Выговоры: ${warns}/3`;
+
+    const warnBanner = document.getElementById('myWarningsBanner');
+    if (warns > 0) {
+      warnBanner.classList.remove('hidden');
+      warnBanner.innerHTML = `⚠️ <b>Внимание!</b> У вас активных выговоров: <b>${warns} из 3</b>${me.lastReprimand ? ` (Причина: ${me.lastReprimand})` : ''}. При 3/3 происходит автоматическое увольнение!`;
+    } else {
+      warnBanner.classList.add('hidden');
+    }
+
+    const myRankIdx = RANKS.indexOf(me.rank || '');
+    if (me.isAdmin || myRankIdx >= 7) {
+      document.getElementById('chiefBlock').classList.remove('hidden');
+    } else {
+      document.getElementById('chiefBlock').classList.add('hidden');
+    }
+  }
+
+  async function loginVPS() {
+    const user = document.getElementById('userSelect').value;
+    const pin = document.getElementById('pinInput').value.trim();
+    if (!pin) return alert('Введите ПИН-код!');
+
+    await syncData();
+    const player = bankData.players ? bankData.players[user] : null;
+    if (!player) return alert('Сотрудник не найден в базе ВелоРеспублики!');
+
+    const enteredHash = await hashPin(pin);
+    if (player.pinHash !== enteredHash) return alert('Неверный ПИН-код!');
+
+    if (!player.isAdmin && !player.isVPS) {
+      return alert('⛔ ОТКАЗ В ДОСТУПЕ: У вас нет действующего жетона сотрудника ВПС (или вы были уволены)!');
+    }
+
+    currentUser = user;
+    document.getElementById('loginScreen').classList.add('hidden');
+    document.getElementById('appScreen').classList.remove('hidden');
+    document.getElementById('navBar').classList.remove('hidden');
+
+    updateHeaderAndAccess(player);
+    populateSelects();
+    renderAll();
+    setInterval(syncData, 3500);
+  }
+
+  function logout() {
+    location.reload();
+  }
+
+  function switchTab(tab) {
+    ['Search', 'Fine', 'Mreo'].forEach(t => {
+      document.getElementById('tab' + t).classList.add('hidden');
+      document.getElementById('nav' + t).classList.remove('active');
+    });
+    document.getElementById('tab' + tab).classList.remove('hidden');
+    document.getElementById('nav' + tab).classList.add('active');
+  }
+
+  function populateSelects() {
+    const names = Object.keys(bankData.players || {});
+    ['fineTarget', 'newStsOwnerNick'].forEach(id => {
+      const sel = document.getElementById(id);
+      if (!sel) return;
+      const cur = sel.value;
+      sel.innerHTML = names.map(n => `<option value="${n}">${n}</option>`).join('');
+      if (cur && names.includes(cur)) sel.value = cur;
+    });
+
+    const badgeSel = document.getElementById('badgeTarget');
+    if (badgeSel) {
+      const cur = badgeSel.value;
+      badgeSel.innerHTML = names.map(n => {
+        const p = bankData.players[n];
+        const status = (p.isVPS || p.isAdmin) ? `${p.rank || 'Рядовой ВПС'} [Выг: ${p.reprimands || 0}/3]` : 'Гражданский';
+        return `<option value="${n}">${n} — ${status}</option>`;
+      }).join('');
+      if (cur && names.includes(cur)) badgeSel.value = cur;
+    }
+  }
+
+  function renderAll() {
+    populateSelects();
+    searchSTS();
+    renderRoster();
+    renderLogs();
+  }
+
+  function renderRoster() {
+    const box = document.getElementById('vpsRosterList');
+    if (!box) return;
+    const names = Object.keys(bankData.players || {});
+    let html = '';
+    names.forEach(n => {
+      const p = bankData.players[n];
+      if (p.isVPS || p.isAdmin) {
+        const r = p.rank || (p.isAdmin ? 'Администратор ВПС' : 'Рядовой ВПС');
+        const w = p.reprimands || 0;
+        html += `
+          <div class="roster-item">
+            <div>
+              <div style="font-weight:700; color:#f8fafc;">${n}</div>
+              <div style="font-size:11px; color:#60a5fa;">${r}</div>
+            </div>
+            <div style="text-align:right;">
+              <span style="font-size:11px; padding:3px 7px; border-radius:6px; background:${w > 0 ? 'rgba(239,68,68,0.2)' : 'rgba(16,185,129,0.15)'}; color:${w > 0 ? '#fca5a5' : '#6ee7b7'};">
+                Выговоры: ${w}/3
+              </span>
+            </div>
+          </div>
+        `;
+      }
+    });
+    box.innerHTML = html || '<div style="color:#64748b;font-size:13px;">Активных сотрудников нет</div>';
+  }
+
+  function searchSTS() {
+    const q = (document.getElementById('searchQuery').value || '').toLowerCase().trim();
+    const container = document.getElementById('searchResults');
+    const keys = Object.keys(vpsData.vehicles || {});
+
+    if (keys.length === 0) {
+      container.innerHTML = `<div class="card" style="text-align:center;color:#64748b;">База ПТС/СТС пуста.</div>`;
+      return;
+    }
+
+    let html = '';
+    keys.forEach(stsKey => {
+      const v = vpsData.vehicles[stsKey];
+      const match = !q ||
+        (v.stsNum && v.stsNum.toLowerCase().includes(q)) ||
+        (v.owner && v.owner.toLowerCase().includes(q)) ||
+        (v.ownerNick && v.ownerNick.toLowerCase().includes(q)) ||
+        (v.model && v.model.toLowerCase().includes(q));
+      if (!match) return;
+
+      const ownerBank = (bankData.players && v.ownerNick) ? bankData.players[v.ownerNick] : null;
+      const fine = ownerBank ? (ownerBank.fine || 0) : 0;
+
+      let statusHtml = `<span class="status-pill st-ok">🟢 НА УЧЕТЕ (ДОПУЩЕН)</span>`;
+      if (v.status === 'wanted') statusHtml = `<span class="status-pill st-wanted">🚨 В РОЗЫСКЕ (УГОН / ОРИЕНТИРОВКА)</span>`;
+      if (v.status === 'arrest') statusHtml = `<span class="status-pill st-arrest">⛔ ЗАПРЕТ РЕГ. ДЕЙСТВИЙ / АРЕСТ</span>`;
+
+      html += `
+        <div class="card sts-card">
+          <div class="sts-header">
+            <span>МВД • ТЕХПАСПОРТ ТС</span>
+            <span>${v.stsNum}</span>
+          </div>
+          <div class="sts-row"><span class="sts-label">Владелец:</span><span class="sts-val">${v.owner}</span></div>
+          <div class="sts-row"><span class="sts-label">Марка, модель:</span><span class="sts-val">${v.model}</span></div>
+          <div class="sts-row"><span class="sts-label">Тип ТС:</span><span class="sts-val">${v.tsType || 'Велосипед'}</span></div>
+          <div class="sts-row"><span class="sts-label">Цвет ТС:</span><span class="sts-val">${v.color}</span></div>
+
+          <div class="sts-section-title">Оборотная сторона • ${v.issuer || 'ГВПК Велограда'}</div>
+          <div class="sts-row"><span class="sts-label">Тормозная система:</span><span class="sts-val">${v.brakes || 'Не указано'}</span></div>
+          <div class="sts-row"><span class="sts-label">Диаметр базы:</span><span class="sts-val">${v.wheelSize || 'Не указано'}</span></div>
+          <div class="sts-row"><span class="sts-label">Кол-во скоростей:</span><span class="sts-val">${v.speeds || 'Не указано'}</span></div>
+          <div class="sts-row"><span class="sts-label">Техконтроль:</span><span class="sts-val" style="color:#34d399;">${v.techControl || 'Исправен'}</span></div>
+          <div class="sts-row"><span class="sts-label">Штрафы в банке:</span><span class="sts-val" style="color:${fine > 0 ? '#f87171' : '#34d399'}">${fine.toLocaleString('ru-RU')} ВР</span></div>
+
+          <div>${statusHtml}</div>
+
+          <div class="row" style="margin-top:12px;">
+            ${v.status !== 'wanted'
+              ? `<button class="btn-red" style="margin:0;padding:8px;font-size:12px;" onclick="setStsStatus('${stsKey}', 'wanted')">🚨 В розыск</button>`
+              : `<button class="btn-green" style="margin:0;padding:8px;font-size:12px;" onclick="setStsStatus('${stsKey}', 'ok')">✅ Снять розыск</button>`
+            }
+            ${v.status !== 'arrest'
+              ? `<button class="btn-amber" style="margin:0;padding:8px;font-size:12px;" onclick="setStsStatus('${stsKey}', 'arrest')">⛔ Запрет</button>`
+              : `<button class="btn-gray" style="margin:0;padding:8px;font-size:12px;" onclick="setStsStatus('${stsKey}', 'ok')">🔓 Снять запрет</button>`
+            }
+          </div>
+        </div>
+      `;
+    });
+
+    container.innerHTML = html || `<div class="card" style="text-align:center;color:#94a3b8;">По запросу «${q}» карточек ПТС/СТС не найдено.</div>`;
+  }
+
+  async function registerSTS() {
+    const stsNum = document.getElementById('newStsNum').value.trim();
+    const ownerNick = document.getElementById('newStsOwnerNick').value;
+    const owner = document.getElementById('newStsOwnerFull').value.trim() || ownerNick;
+    const model = document.getElementById('newStsModel').value.trim();
+    const tsType = document.getElementById('newStsType').value.trim() || 'Велосипед';
+    const color = document.getElementById('newStsColor').value.trim() || 'Не указан';
+    const brakes = document.getElementById('newStsBrakes').value.trim() || 'Не указано';
+    const wheelSize = document.getElementById('newStsWheel').value.trim() || 'Не указано';
+    const speeds = document.getElementById('newStsSpeeds').value.trim() || 'Не указано';
+    const techControl = document.getElementById('newStsTech').value.trim() || 'Исправен / допущен к эксплуатации';
+
+    if (!stsNum || !model) return alert('Укажите серию/номер техпаспорта и марку, модель велосипеда!');
+    const safeKey = stsNum.replace(/[.#$\[\]\/]/g, '_');
+
+    vpsData.vehicles[safeKey] = {
+      stsNum, owner, ownerNick, model, tsType, color,
+      issuer: 'ГВПК Велограда', brakes, wheelSize, speeds, techControl,
+      status: 'ok', regBy: currentUser
+    };
+    addLog(`Инспектор ${currentUser} зарегистрировал ПТС ${stsNum} (${model}, владелец: ${owner})`);
+
+    await saveVpsDB();
+    document.getElementById('newStsNum').value = '';
+    document.getElementById('newStsOwnerFull').value = '';
+    document.getElementById('newStsModel').value = '';
+    document.getElementById('newStsColor').value = '';
+    document.getElementById('newStsBrakes').value = '';
+    document.getElementById('newStsWheel').value = '';
+    document.getElementById('newStsSpeeds').value = '';
+    alert(`✅ Техпаспорт ${stsNum} успешно внесен в базу ФИС ВПС-М!`);
+    switchTab('Search');
+    renderAll();
+  }
+
+  async function setStsStatus(key, newStatus) {
+    const v = vpsData.vehicles[key];
+    if (!v) return;
+    v.status = newStatus;
+    const label = newStatus === 'wanted' ? 'ОБЪЯВИЛ В РОЗЫСК' : (newStatus === 'arrest' ? 'НАЛОЖИЛ ЗАПРЕТ НА' : 'СНЯЛ ОГРАНИЧЕНИЯ С');
+    addLog(`Инспектор ${currentUser} ${label} ${v.stsNum} (${v.owner})`);
+    await saveVpsDB();
+    renderAll();
+  }
+
+  function applyFinePreset() {
+    const val = document.getElementById('finePreset').value;
+    if (!val) return;
+    const [sum, reason] = val.split('|');
+    document.getElementById('fineAmount').value = sum;
+    document.getElementById('fineReason').value = reason;
+  }
+
+  async function issueVpsFine() {
+    const target = document.getElementById('fineTarget').value;
+    const amount = parseInt(document.getElementById('fineAmount').value);
+    const reason = document.getElementById('fineReason').value.trim() || 'Нарушение ПДД ВР';
+
+    if (!amount || amount <= 0) return alert('Введите корректную сумму штрафа!');
+
+    await syncData();
+    const player = bankData.players[target];
+    if (!player) return alert('Игрок не найден!');
+
+    const myRank = bankData.players[currentUser].rank || 'Инспектор';
+    player.fine = (player.fine || 0) + amount;
+    if (!bankData.history) bankData.history = [];
+    bankData.history.unshift({
+      time: new Date().toLocaleTimeString('ru-RU', { hour: '2-digit', minute: '2-digit' }),
+      text: `🚓 Штраф ВПС (${myRank} ${currentUser}) -> ${target}: ${amount.toLocaleString('ru-RU')} ВР (${reason})`
+    });
+
+    addLog(`${myRank} ${currentUser} выписал штраф ${target} на ${amount} ВР (${reason})`);
+
+    await Promise.all([
+      fetch(DB_HOST + '/.json', { method: 'PUT', body: JSON.stringify(bankData) }),
+      saveVpsDB()
+    ]);
+
+    document.getElementById('fineAmount').value = '';
+    document.getElementById('fineReason').value = '';
+    alert(`✅ Штраф ${amount} ВР выписан игроку ${target} и передан в ВелоБанк!`);
+  }
+
+  // ПРОВЕРКА СУБОРДИНАЦИИ ДЛЯ КАДРОВЫХ РЕШЕНИЙ
+  function canManageTarget(me, targetName, targetPlayer) {
+    if (me.isAdmin) return true;
+    if (targetName === currentUser) {
+      alert('⛔ Нельзя применять кадровые решения к самому себе!');
+      return false;
+    }
+    if (targetPlayer.isAdmin) {
+      alert('⛔ Недостаточно полномочий для воздействия на руководство ЦБ/МВД!');
+      return false;
+    }
+    const myRankIdx = RANKS.indexOf(me.rank || '');
+    const targetRankIdx = RANKS.indexOf(targetPlayer.rank || '');
+    if (myRankIdx < 7) {
+      alert('⛔ Кадровые решения доступны только со звания Майор ВПС и выше!');
+      return false;
+    }
+    if (targetRankIdx >= myRankIdx) {
+      alert('⛔ Нарушение субординации: нельзя воздействовать на равного или старшего по званию!');
+      return false;
+    }
+    return true;
+  }
+
+  async function toggleBadge(give) {
+    const target = document.getElementById('badgeTarget').value;
+    await syncData();
+    const me = bankData.players[currentUser];
+    const targetPlayer = bankData.players[target];
+    if (!targetPlayer || !canManageTarget(me, target, targetPlayer)) return;
+
+    targetPlayer.isVPS = give;
+    if (give && !targetPlayer.rank) targetPlayer.rank = 'Рядовой ВПС';
+    if (give) targetPlayer.reprimands = 0;
+
+    addLog(`Приказ: ${currentUser} ${give ? 'принял на службу в ВПС (звание: ' + targetPlayer.rank + ')' : 'отстранил от службы'} ${target}`);
+    await Promise.all([
+      fetch(DB_HOST + '/.json', { method: 'PUT', body: JSON.stringify(bankData) }),
+      saveVpsDB()
+    ]);
+    alert(give ? `🚓 Гражданин ${target} принят в ряды ВПС!` : `🚫 Жетон ВПС у ${target} отозван.`);
+    renderAll();
+  }
+
+  async function setOfficerRank() {
+    const target = document.getElementById('badgeTarget').value;
+    const newRank = document.getElementById('rankSelect').value;
+
+    await syncData();
+    const me = bankData.players[currentUser];
+    const targetPlayer = bankData.players[target];
+    if (!targetPlayer || !canManageTarget(me, target, targetPlayer)) return;
+
+    const myRankIdx = me.isAdmin ? 99 : RANKS.indexOf(me.rank || '');
+    const newRankIdx = RANKS.indexOf(newRank);
+    if (!me.isAdmin && newRankIdx >= myRankIdx) {
+      return alert('⛔ Нельзя присвоить звание выше или равное вашему!');
+    }
+
+    const oldRank = targetPlayer.rank || 'Гражданский';
+    targetPlayer.rank = newRank;
+    targetPlayer.isVPS = true;
+
+    addLog(`Приказ №${Math.floor(100 + Math.random() * 900)}: ${currentUser} присвоил ${target} звание «${newRank}» (ранее: ${oldRank})`);
+
+    await Promise.all([
+      fetch(DB_HOST + '/.json', { method: 'PUT', body: JSON.stringify(bankData) }),
+      saveVpsDB()
+    ]);
+
+    alert(`🎖 Сотруднику ${target} присвоено звание: ${newRank}!`);
+    renderAll();
+  }
+
+  async function issueReprimand() {
+    const target = document.getElementById('badgeTarget').value;
+    const reason = document.getElementById('reprimandReason').value.trim() || 'Нарушение служебной дисциплины';
+
+    await syncData();
+    const me = bankData.players[currentUser];
+    const targetPlayer = bankData.players[target];
+    if (!targetPlayer || !canManageTarget(me, target, targetPlayer)) return;
+    if (!targetPlayer.isVPS && !targetPlayer.isAdmin) {
+      return alert('⛔ Этот игрок не состоит на службе в ВПС!');
+    }
+
+    const warns = (targetPlayer.reprimands || 0) + 1;
+    targetPlayer.reprimands = warns;
+    targetPlayer.lastReprimand = reason;
+
+    if (warns >= 3) {
+      // Автоматическое увольнение при 3/3 выговоров
+      targetPlayer.isVPS = false;
+      targetPlayer.rank = '';
+      targetPlayer.reprimands = 0;
+      targetPlayer.lastReprimand = '';
+      addLog(`🚨 УВОЛЬНЕНИЕ ПО СТАТЬЕ (3/3 выговоров): ${currentUser} выдал 3-й выговор ${target} (${reason}). Сотрудник уволен из ВПС, звание и жетон аннулированы!`);
+      alert(`🚨 Выдан 3-й выговор! Сотрудник ${target} автоматически УВОЛЕН из ВПС за систематические нарушения (3/3)!`);
+    } else {
+      addLog(`⚠️ Дисциплинарное взыскание: ${currentUser} объявил выговор (${warns}/3) сотруднику ${target}. Причина: ${reason}`);
+      alert(`⚠️ Сотруднику ${target} объявлен выговор (${warns}/3)!`);
+    }
+
+    document.getElementById('reprimandReason').value = '';
+    await Promise.all([
+      fetch(DB_HOST + '/.json', { method: 'PUT', body: JSON.stringify(bankData) }),
+      saveVpsDB()
+    ]);
+    renderAll();
+  }
+
+  async function removeReprimand() {
+    const target = document.getElementById('badgeTarget').value;
+    await syncData();
+    const me = bankData.players[currentUser];
+    const targetPlayer = bankData.players[target];
+    if (!targetPlayer || !canManageTarget(me, target, targetPlayer)) return;
+
+    const currentWarns = targetPlayer.reprimands || 0;
+    if (currentWarns <= 0) return alert('У этого сотрудника нет активных выговоров.');
+
+    targetPlayer.reprimands = currentWarns - 1;
+    if (targetPlayer.reprimands === 0) targetPlayer.lastReprimand = '';
+
+    addLog(`✅ Поощрение: ${currentUser} снял 1 выговор с сотрудника ${target} (осталось: ${targetPlayer.reprimands}/3)`);
+    await Promise.all([
+      fetch(DB_HOST + '/.json', { method: 'PUT', body: JSON.stringify(bankData) }),
+      saveVpsDB()
+    ]);
+    alert(`✅ Выговор с ${target} снят! Текущий счет: ${targetPlayer.reprimands}/3.`);
+    renderAll();
+  }
+
+  async function dismissOfficer() {
+    const target = document.getElementById('badgeTarget').value;
+    const reason = document.getElementById('reprimandReason').value.trim() || 'Решение руководства ВПС';
+    await syncData();
+    const me = bankData.players[currentUser];
+    const targetPlayer = bankData.players[target];
+    if (!targetPlayer || !canManageTarget(me, target, targetPlayer)) return;
+    if (!targetPlayer.isVPS && !targetPlayer.isAdmin) {
+      return alert('⛔ Этот игрок уже не числится в ВПС.');
+    }
+
+    if (!confirm(`Точно уволить сотрудника ${target} из ВПС с аннулированием звания?`)) return;
+
+    const oldRank = targetPlayer.rank || 'Сотрудник ВПС';
+    targetPlayer.isVPS = false;
+    targetPlayer.rank = '';
+    targetPlayer.reprimands = 0;
+    targetPlayer.lastReprimand = '';
+
+    addLog(`🚫 ПРИКАЗ ОБ УВОЛЬНЕНИИ: ${currentUser} уволил ${target} (ранее: ${oldRank}) из рядов ВПС. Основание: ${reason}`);
+    document.getElementById('reprimandReason').value = '';
+
+    await Promise.all([
+      fetch(DB_HOST + '/.json', { method: 'PUT', body: JSON.stringify(bankData) }),
+      saveVpsDB()
+    ]);
+    alert(`🚫 Сотрудник ${target} уволен из ВПС, жетон и звание аннулированы!`);
+    renderAll();
+  }
+
+  function addLog(text) {
+    if (!vpsData.logs) vpsData.logs = [];
+    vpsData.logs.unshift({
+      time: new Date().toLocaleTimeString('ru-RU', { hour: '2-digit', minute: '2-digit' }),
+      text
+    });
+    if (vpsData.logs.length > 40) vpsData.logs.pop();
+  }
+
+  function renderLogs() {
+    const box = document.getElementById('vpsLogs');
+    if (!vpsData.logs || vpsData.logs.length === 0) {
+      box.innerHTML = '<div style="color:#64748b;font-size:13px;">Записей пока нет</div>';
+      return;
+    }
+    box.innerHTML = vpsData.logs.map(l => `
+      <div class="log-item">
+        <div class="log-time">${l.time}</div>
+        <div>${l.text}</div>
+      </div>
+    `).join('');
+  }
+
+  async function saveVpsDB() {
+    await fetch(DB_HOST + '/vps_db.json', {
+      method: 'PUT',
+      body: JSON.stringify(vpsData)
+    });
+  }
+</script>
+</body>
+</html>
