@@ -1,11 +1,12 @@
 {
-  "name": "ФИС ВПС-М | МВД ВР",
-  "short_name": "ФИС ВПС-М",
-  "start_url": "/vps-base/",
+  "background_color": "#ffffff",
+  "dir": "ltr",
   "display": "standalone",
-  "background_color": "#0c111d",
-  "theme_color": "#1e3a8a",
-  "icons": [
-    { "src": "icon.png", "sizes": "512x512", "type": "image/png" }
-  ]
+  "name": "Планшетка ВПС",
+  "orientation": "any",
+  "scope": "/",
+  "short_name": "starr1zee.github",
+  "start_url": "https://starr1zee.github.io/planshetkavps/",
+  "theme_color": "#ffffff",
+  "lang": "ru"
 }
